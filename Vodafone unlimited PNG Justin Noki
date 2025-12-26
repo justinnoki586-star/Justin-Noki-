@@ -1,0 +1,32 @@
+1. Setup the Environment:
+    Install Termux and run:
+        pkg update && pkg upgrade
+    pkg install python tshark
+    pip install mitmproxy
+    
+2. Launch the Beast:
+    Run mitmproxy (or mitmweb for a browser interface). It starts a proxy on 127.0.0.1:8080.
+3. Chain with PCAPdroid:
+    – Open PCAPdroid.
+    – Go to Settings -> SOCKS5 Proxy.
+    – Set it to 127.0.0.1 port 8080.
+    – Now, PCAPdroid captures the traffic and tunnels it into mitmproxy.
+
+---
+
+▎Phase 4: Automating API Extraction
+
+Once the traffic is flowing into mitmproxy in Termux, you can use Python scripts to automatically "pull out" the backend API structure.
+
+Create a script extract_api.py:
+from mitmproxy import http
+
+def response(flow: http.HTTPFlow) -> None:
+    # Log every API endpoint found
+    with open("api_endpoints.txt", "a") as f:
+        f.write(f"{flow.request.method} {flow.request.pretty_url}\n")
+
+        if "application/json" in flow.response.headers.get("content-type", ""):
+            f.write(f"Response: {flow.response.text}\n\n")
+
+Run it: mitmdump -s extract_api.py.
